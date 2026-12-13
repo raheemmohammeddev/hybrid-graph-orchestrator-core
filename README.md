@@ -1,13 +1,15 @@
 # hybrid-graph-orchestrator-core
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25164781.svg)](https://doi.org/10.5281/zenodo.25164781)
+[![SSRN](https://img.shields.io/badge/SSRN-Abstract%207822318-blue)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7822318)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--1265--5921-a6ce39)](https://orcid.org/0009-0009-1265-5921)
 [![Prior Work DOI](https://img.shields.io/badge/Prior%20Work%20DOI-10.5281%2Fzenodo.24765692-blue)](https://doi.org/10.5281/zenodo.24765692)
-[![SSRN](https://img.shields.io/badge/SSRN-Abstract%207779238-blue)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7779238)
 [![License: Apache 2.0](https://img.shields.io/badge/Code%20License-Apache%202.0-lightgrey.svg)](LICENSE)
 
 **Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG)**
 
 Author: Raheem Mohammed (ORCID: `0009-0009-1265-5921`)
+Preprint: [DOI: 10.5281/zenodo.25164781](https://doi.org/10.5281/zenodo.25164781) | [SSRN Abstract ID: 7822318](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7822318)
 Repository: `https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core`
 Prior Work: Zero-Trust Multi-Tenant MCP Gateways (`DOI: 10.5281/zenodo.24765692` | `SSRN Abstract 7779238`)
 
@@ -164,11 +166,23 @@ Inspect the ontology specification, benchmark reports, and manuscript:
 
 ## Citation
 
-If you build on this repository or its benchmark suite, please cite `CITATION.cff`
-and the foundational MCP gateway paper (`DOI: 10.5281/zenodo.24765692`,
+If you build on this repository, architecture, or `GraphSec-Bench`, please cite
+`CITATION.cff` (`DOI: 10.5281/zenodo.25164781`, `SSRN Abstract ID: 7822318`) and
+the foundational MCP gateway paper (`DOI: 10.5281/zenodo.24765692`,
 `SSRN Abstract ID: 7779238`):
 
 ```bibtex
+@misc{mohammed2026pchgraphrag,
+  author       = {Mohammed, Raheem},
+  title        = {Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG): Deterministic Ontology Compilation, Pre-Scoring Row-Level Security, and Governed Multi-Hop Traversal for Multi-Tenant MCP Systems},
+  year         = {2026},
+  month        = dec,
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25164781},
+  url          = {https://doi.org/10.5281/zenodo.25164781},
+  note         = {SSRN Abstract ID: 7822318; ORCID: 0009-0009-1265-5921}
+}
+
 @misc{mohammed2026zerotrustmcp,
   author       = {Mohammed, Raheem},
   title        = {Zero-Trust Governance for Multi-Tenant Model Context Protocol Gateways},

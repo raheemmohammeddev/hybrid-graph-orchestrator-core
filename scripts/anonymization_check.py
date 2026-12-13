@@ -70,7 +70,7 @@ PUBLIC_AUTHOR_ATTRIBUTION_RE = re.compile(
     + re.escape(PUBLIC_AUTHOR_NAME)
     + r"|\x4dohammed,\s*\x52aheem|\x52\.[ ~]\x4dohammed"
     + r"|family-names:\s*\"\x4dohammed\"|given-names:\s*\"\x52aheem\""
-    + r"|\x72aheem\x6dohammeddev|\x6dohammed2026zerotrust(?:mcp)?)"
+    + r"|\x72aheem\x6dohammeddev|\x6dohammed2026(?:zerotrust(?:mcp)?|pchgraphrag))"
     r"(?![A-Za-z0-9])"
 )
 PUBLIC_AUTHOR_EMAIL_RE = re.compile(

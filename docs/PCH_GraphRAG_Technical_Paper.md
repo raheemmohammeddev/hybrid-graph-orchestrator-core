@@ -4,6 +4,8 @@
 **ORCID:** 0009-0009-1265-5921
 **Contact:** raheemmohammed.dev@gmail.com
 **Date:** December 2026
+**Zenodo DOI:** 10.5281/zenodo.25164781
+**SSRN:** Abstract ID 7822318
 **Prior Work:** Zero-Trust Governance for Multi-Tenant Model Context Protocol Gateways (DOI: 10.5281/zenodo.24765692, SSRN Abstract ID: 7779238)
 
 ## Abstract

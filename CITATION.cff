@@ -15,6 +15,7 @@ authors:
     affiliation: "Independent AI Systems Researcher"
 repository-code: "https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core"
 url: "https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core"
+doi: "10.5281/zenodo.25164781"
 license: "Apache-2.0"
 version: "0.1.0"
 date-released: "2026-12-13"
@@ -28,6 +29,19 @@ keywords:
   - "Model Context Protocol"
   - "Z3"
   - "Multi-Tenant Security"
+preferred-citation:
+  type: article
+  title: "Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG): Deterministic Ontology Compilation, Pre-Scoring Row-Level Security, and Governed Multi-Hop Traversal for Multi-Tenant MCP Systems"
+  authors:
+    - family-names: "Mohammed"
+      given-names: "Raheem"
+      orcid: "https://orcid.org/0009-0009-1265-5921"
+      affiliation: "Independent AI Systems Researcher"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25164781"
+  url: "https://doi.org/10.5281/zenodo.25164781"
+  notes: "SSRN Abstract ID: 7822318"
 references:
   - type: article
     title: "Zero-Trust Governance for Multi-Tenant Model Context Protocol Gateways"
