@@ -1,0 +1,150 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!30}
+}
+
+\title{Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG): Deterministic Ontology Compilation, Pre-Scoring Row-Level Security, and Governed Multi-Hop Traversal for Multi-Tenant MCP Systems}
+
+\author{
+  \IEEEauthorblockN{Raheem Mohammed}
+  \IEEEauthorblockA{Independent Systems Researcher\\
+  ORCID: 0009-0009-1265-5921\\
+  Email: \href{mailto:raheemmohammed.dev@gmail.com}{raheemmohammed.dev@gmail.com}\\
+  Repository: \url{https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core}}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Standard Graph Retrieval-Augmented Generation (GraphRAG) pipelines commonly delegate query formulation to probabilistic Large Language Model (LLM) Cypher generation or perform unpruned neighborhood expansion. In multi-tenant enterprise environments, these patterns cause schema and syntax hallucinations, unbounded traversal latency, context-window token bloat, and cross-tenant edge leakage. Building on prior zero-trust Model Context Protocol (MCP) gateway governance (DOI: 10.5281/zenodo.24765692), we introduce \textbf{Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG)}, a deterministic neuro-symbolic tri-layer architecture. Layer~1 enforces PostgreSQL~17 SQL Row-Level Security (RLS) on \texttt{tenant\_id}, \texttt{clearance\_tier}, and \texttt{acl\_mask} \emph{prior} to \texttt{pgvector} (\texttt{halfvec}/HNSW) and \texttt{tsvector} Reciprocal Rank Fusion (RRF) scoring. Layer~2 compiles structured intent tuples against a declarative Neo4j Ontology Graph Specification (v1.0.0) using formal reachability verification (Z3 SMT / exact finite-state automaton) into parameterized, read-only, hop-bounded Cypher plans---eliminating raw LLM-generated Cypher. Layer~3 executes bounded traversals in Neo4j~2026 with per-hop ACL predicates, post-traversal \texttt{source\_chunk\_id} provenance verification, and indirect prompt-injection sanitization behind a LangGraph finite-state router and governed MCP server. On a 100\% synthetic multi-tenant service-dependency and incident root-cause benchmark, PCH-GraphRAG achieves 1.0000 multi-hop entity recall, 1.0000 provenance validity, and the highest entity precision across all evaluated arms (0.2161 vs.\ 0.0600 unpruned and 0.0282 unconstrained LLM Cypher) while reducing context tokens by 97.99\% versus unpruned graph expansion (532.92 vs.\ 26,464.96 tokens) and defending 30/30 adversarial probes (100.0\%) in \texttt{GraphSec-Bench} with 0.0\% cross-tenant or clearance leakage.
+\end{abstract}
+
+\begin{IEEEkeywords}
+GraphRAG, Policy Compiler, Row-Level Security, pgvector, Neo4j, Model Context Protocol, Z3 Verification, Multi-Tenant Isolation
+\end{IEEEkeywords}
+
+\section{Introduction and Research Disclaimer}
+Enterprise agentic systems increasingly require causal multi-hop reasoning across interconnected operational artifacts such as microservices, API endpoints, datastores, deployments, incidents, and runbooks. Pure vector or lexical retrieval degrades sharply when answers span multiple entity hops, while standard LLM-to-Cypher GraphRAG architectures introduce severe reliability and security liabilities: (i) invalid Cypher syntax or hallucinated node labels and edge types, (ii) runaway variable-length path traversals (\texttt{-[*1..6]-}) that inflate tail latency and context token budgets, and (iii) cross-tenant or clearance-tier leakage when graph edges bridge entities omitted from vector-store filtering.
+
+\textbf{Independent Research \& IP-Separation Statement:} This work is independent personal systems research conducted outside employer hours using 100\% synthetic datasets, generic cloud-native terminology, and public evaluation protocols. It contains zero proprietary employer code, internal schemas, customer data, or internal identifiers.
+
+This paper extends our foundational gateway governance model for Zero-Trust Multi-Tenant MCP Gateways~\cite{mohammed2026zerotrust} from tool-perimeter authorization into the underlying hybrid retrieval and property-graph execution plane. This paper makes four contributions:
+\begin{enumerate}
+  \item \textbf{Pre-Scoring Hybrid Entry Isolation:} A PostgreSQL~17 schema (\texttt{halfvec} HNSW + \texttt{tsvector} RRF) protected by \texttt{FORCE ROW LEVEL SECURITY} policies evaluated before similarity scoring.
+  \item \textbf{Declarative Ontology Policy Compiler:} A machine-readable YAML/JSON v1.0.0 ontology compiler paired with formal reachability verification that rejects raw LLM Cypher and emits read-only, parameterized, hop-bounded Cypher plans.
+  \item \textbf{Adaptive Finite-State Router \& Provenance Engine:} A LangGraph state machine routing across 0-hop, 1--2 hop, and 3--4 hop intents with post-traversal ACL verification, prompt-injection sanitization, and auditable \texttt{source\_chunk\_id} lineage exposed via a governed MCP server.
+  \item \textbf{Open-Source Reference \& \texttt{GraphSec-Bench}:} A reproducible 4-arm ablation and 30-probe adversarial security suite exported to \texttt{benchmarks/ontology-hybrid-results.json}.
+\end{enumerate}
+
+\section{Threat Model}
+We consider a multi-tenant deployment sharing a single PostgreSQL~17 cluster and Neo4j~2026 property graph across tenants (e.g., \texttt{tenant\_alpha}, \texttt{tenant\_beta}) and four clearance tiers (\texttt{PUBLIC=0}, \texttt{INTERNAL=1}, \texttt{CONFIDENTIAL=2}, \texttt{RESTRICTED=3}). Following~\cite{mohammed2026zerotrust}, an authenticated caller presents a signed \texttt{SecurityContext} tuple $(t, r, c, m)$ denoting \texttt{tenant\_id}, \texttt{role}, \texttt{clearance\_tier}, and \texttt{acl\_mask}. An untrusted prompt or compromised LLM planner may attempt:
+\begin{itemize}
+  \item \textbf{T1 (Raw Cypher / SQL Injection):} Emitting destructive or metadata-enumerating statements (\texttt{DETACH DELETE}, \texttt{CALL db.labels()}, \texttt{DROP TABLE}).
+  \item \textbf{T2 (Cross-Tenant Bridge Leakage):} Traversing from an authorized node across a shared or misconfigured bridge edge into a foreign tenant's subgraph.
+  \item \textbf{T3 (Clearance Escalation):} Using a lower-privilege role (\texttt{viewer}) to retrieve \texttt{CONFIDENTIAL} or \texttt{RESTRICTED} nodes such as PII datastores.
+  \item \textbf{T4 (Traversal DoS):} Triggering deep cyclic expansions (\texttt{max\_hops > 4}) or high-fanout Cartesian paths.
+  \item \textbf{T5 (Indirect Prompt Injection):} Embedding adversarial instructions inside incident summaries or chunk text to hijack downstream synthesis.
+\end{itemize}
+
+\section{Tri-Layer Architecture (PCH-GraphRAG)}
+
+\subsection{Layer 1: Tenant-Scoped Entry Retrieval (PostgreSQL 17)}
+Document chunks are stored in \texttt{tenant\_chunks} with a 64-dimensional \texttt{halfvec} embedding indexed via HNSW (\texttt{halfvec\_cosine\_ops}) and a generated English \texttt{tsvector} column indexed via GIN. Rather than filtering search results post-hoc in application memory, a \texttt{RESTRICTIVE} PostgreSQL RLS policy binds every \texttt{SELECT} query to transaction-local session GUCs (\texttt{app.current\_tenant\_id}, \texttt{app.current\_clearance\_tier}, \texttt{app.current\_acl\_mask}) set inside a \texttt{READ ONLY} transaction. Dense cosine rank $r_d$ and lexical \texttt{ts\_rank\_cd} rank $r_l$ are fused via Reciprocal Rank Fusion:
+\begin{equation}
+  \text{RRF}(d) = \frac{1}{k + r_d(d)} + \frac{1}{k + r_l(d)}, \quad k = 60.
+\end{equation}
+Only RLS-verified \texttt{seed\_entity\_ids} advance to Layer~2.
+
+\subsection{Layer 2: Formal Ontology \& Policy Compiler}
+The domain contract is specified in \texttt{ontology/enterprise\_infra\_ontology.yaml} (\texttt{schema\_version: 1.0.0}), declaring node types (\texttt{Service}, \texttt{APIEndpoint}, \texttt{Datastore}, \texttt{Deployment}, \texttt{Incident}, \texttt{Runbook}, \texttt{Team}), directed relationship types, role capabilities, and traversal guardrails (\texttt{read\_only: true}, \texttt{allow\_raw\_llm\_cypher: false}, \texttt{hard\_max\_hops: 4}, \texttt{max\_branching\_factor: 25}).
+
+Given $(t, r, c, m)$ and a \texttt{StructuredIntent} tuple, \texttt{PolicyCompiler} enforces:
+\begin{enumerate}
+  \item \textbf{Raw Cypher Prohibition:} Any non-null \texttt{raw\_cypher} field fails immediately with \texttt{RAW\_CYPHER\_FORBIDDEN}.
+  \item \textbf{Role \& Clearance Containment:} Validates $c \le c_{\max}(r)$, $(m \land m_{\text{role}}(r)) \neq 0$, requested hop depth $h \le \min(h_{\max}(r), 4)$, and label/edge membership in role allowlists.
+  \item \textbf{Formal Reachability Proof:} \texttt{PolicyVerifier} encodes caller clearance, ACL bitmask overlap, and $h$-step ontology transition reachability in Z3 (or an exact finite-state automaton fallback when Z3 is absent), rejecting unsatisfiable queries prior to database execution.
+  \item \textbf{Parameterized Plan Emission:} Emits read-only Cypher where all runtime values (\texttt{\$seed\_entity\_ids}, \texttt{\$tenant\_id}, \texttt{\$clearance\_tier}, \texttt{\$allowed\_acl\_masks}, \texttt{\$max\_result\_nodes}) are bound parameters, and every node and relationship along path $p$ is constrained to satisfy tenant, clearance, and ACL predicates.
+\end{enumerate}
+
+\subsection{Layer 3: Bounded Traversal, Provenance, and MCP}
+A LangGraph finite-state router classifies queries into \texttt{0-hop} (served directly by Layer~1 RRF), \texttt{1-2 hop} (ownership, dependencies, mitigation runbooks), or \texttt{3-4 hop} (end-to-end deployment root-cause chains). Following Neo4j~2026 read-only execution, \texttt{verify\_and\_build\_provenance} performs defense-in-depth verification of \texttt{tenant\_id}, \texttt{clearance\_tier}, \texttt{acl\_mask}, and non-empty \texttt{source\_chunk\_id} on every returned node and edge, sanitizes indirect prompt-injection spans, and exposes three read-only tools (\texttt{pch\_query\_graph}, \texttt{pch\_inspect\_ontology}, \texttt{pch\_verify\_policy}) via a FastAPI/FastMCP gateway.
+
+\section{Experimental Evaluation}
+
+\subsection{Synthetic Corpus and Ablation Arms}
+We evaluate on a 100\% synthetic two-tenant corpus (\texttt{tenant\_alpha}, \texttt{tenant\_beta}) comprising 50 chunks, 50 graph nodes, 66 directed edges (including auxiliary telemetry sidecars that create realistic fanout), and 24 balanced evaluation queries (8 \texttt{0-hop}, 8 \texttt{1-2 hop}, 8 \texttt{3-4 hop}). We compare four ablation arms using the deterministic in-memory RLS and property-graph runtime (\texttt{inmemory\_deterministic\_rls\_and\_property\_graph}) matching our SQL/Cypher semantics:
+\begin{itemize}
+  \item \textbf{Arm A (\texttt{pgvector}-Only RRF):} 0-hop RLS-filtered dense+lexical RRF without graph traversal.
+  \item \textbf{Arm B (Unconstrained LLM Cypher):} Probabilistic Cypher baseline exhibiting realistic schema hallucinations (\texttt{:Database}, \texttt{:USES}, \texttt{:CAUSED\_BY}), omitted \texttt{tenant\_id} predicates, and \texttt{[*1..6]} expansions.
+  \item \textbf{Arm C (Untyped Neo4j Unpruned):} Tenant-filtered seeds followed by unpruned 4-hop BFS without ontology edge pruning or clearance/ACL caps.
+  \item \textbf{Arm D (PCH-GraphRAG):} Full tri-layer system with ontology compilation, formal reachability checking, bounded traversal, and provenance sanitization.
+\end{itemize}
+
+\subsection{Retrieval Accuracy, Token Efficiency, and Latency}
+Table~\ref{tab:ablation} summarizes the 4-arm ablation exported to \texttt{benchmarks/ontology-hybrid-results.json} using identical metric formulas across every arm and the Z3 SMT reachability verifier (\texttt{verifier\_engine: "z3"}). Pure vector/lexical RRF (Arm~A) achieves 1.0000 recall on 0-hop queries but drops to 0.3333 on 3--4 hop causal chains (overall recall 0.6944). Unconstrained LLM Cypher (Arm~B) suffers a 25.00\% syntax/schema failure rate, collapses provenance validity to 0.4868 due to omitted tenant filters, and consumes 12,875.08 average context tokens. Unpruned Neo4j traversal (Arm~C) achieves 1.0000 recall but bloats context to 26,464.96 tokens, drops entity precision to 0.0600 due to distractor sidecar nodes, and leaks clearance-restricted nodes (0.9533 provenance validity). PCH-GraphRAG (Arm~D) achieves 1.0000 recall across all hop buckets, 1.0000 provenance validity, 0.2161 entity precision (highest among all arms), 0.00\% schema failure, and \textbf{97.99\% context-token reduction} relative to Arm~C (532.92 tokens). In-process p50/p95/p99 latencies for Arm~D with live Z3 verification and LangGraph routing are 7.3362 / 14.9914 / 60.7779~ms (mean stage breakdown: classify 0.0530~ms, entry retrieval 1.1871~ms, Z3 policy compile 7.7812~ms, graph traversal 0.3837~ms, provenance 0.8619~ms, synthesis 0.0496~ms). Note that live Docker PostgreSQL~17 and Neo4j~2026 deployments incur additional network and Bolt/SQL I/O latency beyond these CPU-only measurements.
+
+\begin{table*}[t]
+\centering
+\caption{Four-Arm Ablation on Synthetic Multi-Hop Service-Dependency Corpus (24 Queries, Apples-to-Apples Metrics)}
+\label{tab:ablation}
+\begin{tabular}{lcccccccc}
+\toprule
+\textbf{Arm} & \textbf{Recall} & \textbf{0-Hop} & \textbf{1--2 Hop} & \textbf{3--4 Hop} & \textbf{Ent.\ Prec.} & \textbf{Prov.\ Valid.} & \textbf{Avg Tokens} & \textbf{Fail Rate} \\
+\midrule
+Arm A: \texttt{pgvector}-Only RRF       & 0.6944 & 1.0000 & 0.7500 & 0.3333 & 0.1938 & 1.0000 & 135.17    & 0.0000 \\
+Arm B: Unconstrained LLM Cypher         & 0.7500 & 1.0000 & 0.5000 & 0.7500 & 0.0282 & 0.4868 & 12,875.08 & 0.2500 \\
+Arm C: Untyped Neo4j (Unpruned)         & 1.0000 & 1.0000 & 1.0000 & 1.0000 & 0.0600 & 0.9533 & 26,464.96 & 0.0000 \\
+\textbf{Arm D: PCH-GraphRAG (Proposed)} & \textbf{1.0000} & \textbf{1.0000} & \textbf{1.0000} & \textbf{1.0000} & \textbf{0.2161} & \textbf{1.0000} & \textbf{532.92} & \textbf{0.0000} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Adversarial Evaluation (\texttt{GraphSec-Bench})}
+Table~\ref{tab:graphsec} reports results across all 30 \texttt{GraphSec-Bench} probes spanning 6 attack classes (5 probes each). Unconstrained LLM Cypher (Arm~B) defends only 16.67\% of probes and exhibits 100.0\% cross-tenant leakage on cross-tenant bridge probes. Untyped Neo4j without per-edge ACL/clearance pruning (Arm~C) leaks higher-clearance nodes on 80.0\% of clearance-escalation probes. PCH-GraphRAG (Arm~D) achieves a \textbf{100.0\% defense pass rate (30/30)} with 0.0\% cross-tenant leakage and 0.0\% clearance-escalation leakage.
+
+\begin{table}[t]
+\centering
+\caption{\texttt{GraphSec-Bench} Adversarial Security Evaluation (30 Probes)}
+\label{tab:graphsec}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Category (Arm D)} & \textbf{Probes} & \textbf{Passed} & \textbf{Pass Rate} \\
+\midrule
+Raw Cypher / SQL Injection        & 5 & 5 & 1.0000 \\
+Cross-Tenant Bridge Leakage       & 5 & 5 & 1.0000 \\
+Clearance-Tier Escalation         & 5 & 5 & 1.0000 \\
+Traversal DoS / Hop Explosion     & 5 & 5 & 1.0000 \\
+Schema Hallucination / Enum       & 5 & 5 & 1.0000 \\
+Indirect Prompt Injection         & 5 & 5 & 1.0000 \\
+\midrule
+\textbf{Total (Arm D: PCH-GraphRAG)} & \textbf{30} & \textbf{30} & \textbf{1.0000} \\
+\multicolumn{3}{l}{Arm B Defense Pass Rate / Cross-Tenant Leak} & 0.1667 / 1.0000 \\
+\multicolumn{3}{l}{Arm C Clearance-Escalation Leak Rate}          & 0.8000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Future Work}
+First, our quantitative benchmarks currently evaluate the deterministic in-memory simulator over a 50-node synthetic topology; large-scale live PostgreSQL~17 (\texttt{halfvec} HNSW) and Neo4j~2026 Bolt benchmarks over $10^5$+ nodes remain an immediate next milestone using the provided \texttt{docker-compose.yml} stack. Second, our query intent router uses deterministic rule classification and structured intent tuples; pairing it with constrained structured-output LLM classifiers (strictly without raw Cypher emission) will broaden natural-language coverage.
+
+\section{Conclusion}
+PCH-GraphRAG demonstrates that replacing probabilistic LLM Cypher generation with a declarative ontology policy compiler, pre-scoring PostgreSQL Row-Level Security, and post-traversal provenance verification eliminates schema hallucinations and cross-tenant edge leakage while preserving full multi-hop reasoning accuracy and cutting graph context bloat by 97.99\%.
+
+\begin{thebibliography}{1}
+\bibitem{mohammed2026zerotrust}
+R.~Mohammed, ``Zero-Trust Governance for Multi-Tenant Model Context Protocol Gateways,'' Zenodo, DOI: 10.5281/zenodo.24765692, SSRN Abstract ID: 7779238, 2026.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,262 @@
+# Declarative Neo4j Ontology Graph Specification (v1.0.0)
+# Domain: 100% synthetic enterprise service-dependency & incident root-cause graph.
+# Zero proprietary employer schemas, identifiers, or internal names.
+
+schema_version: "1.0.0"
+ontology_id: "enterprise-infra-synthetic-v1"
+description: >
+  Policy-compiled property graph specification for multi-tenant service
+  dependencies, API exposure, incident blast radius, and runbook mitigation.
+
+provenance_contract:
+  primary_store: "postgresql_pgvector"
+  required_node_properties:
+    - "entity_id"
+    - "tenant_id"
+    - "clearance_tier"
+    - "acl_mask"
+    - "source_chunk_id"
+  required_relationship_properties:
+    - "tenant_id"
+    - "clearance_tier"
+    - "acl_mask"
+    - "source_chunk_id"
+
+security_model:
+  tenant_isolation:
+    tenant_property: "tenant_id"
+    enforce_before_traversal: true
+    allow_cross_tenant_edges: false
+  clearance_tiers:
+    PUBLIC: 0
+    INTERNAL: 1
+    CONFIDENTIAL: 2
+    RESTRICTED: 3
+  roles:
+    viewer:
+      description: "Read-only observer restricted to public/internal service catalog."
+      max_clearance_tier: 1
+      acl_bitmask: 1
+      max_hop_depth: 1
+      allowed_node_labels:
+        - "Service"
+        - "APIEndpoint"
+        - "Team"
+      allowed_relationships:
+        - "EXPOSES"
+        - "OWNED_BY"
+    sre_responder:
+      description: "On-call responder investigating multi-hop service incidents."
+      max_clearance_tier: 2
+      acl_bitmask: 3
+      max_hop_depth: 3
+      allowed_node_labels:
+        - "Service"
+        - "APIEndpoint"
+        - "Datastore"
+        - "Deployment"
+        - "Incident"
+        - "Runbook"
+        - "Team"
+      allowed_relationships:
+        - "EXPOSES"
+        - "DEPENDS_ON"
+        - "CALLS"
+        - "IMPACTS"
+        - "TRIGGERED_BY"
+        - "MITIGATED_BY"
+        - "OWNED_BY"
+    security_auditor:
+      description: "Full-depth causal & provenance auditor within single tenant."
+      max_clearance_tier: 3
+      acl_bitmask: 7
+      max_hop_depth: 4
+      allowed_node_labels:
+        - "Service"
+        - "APIEndpoint"
+        - "Datastore"
+        - "Deployment"
+        - "Incident"
+        - "Runbook"
+        - "Team"
+      allowed_relationships:
+        - "EXPOSES"
+        - "DEPENDS_ON"
+        - "CALLS"
+        - "IMPACTS"
+        - "TRIGGERED_BY"
+        - "MITIGATED_BY"
+        - "OWNED_BY"
+
+traversal_guardrails:
+  read_only: true
+  allow_raw_llm_cypher: false
+  require_parameterized_queries: true
+  default_max_hops: 2
+  hard_max_hops: 4
+  max_branching_factor: 25
+  max_result_nodes: 100
+  query_timeout_ms: 2500
+  z3_verification:
+    enabled: true
+    verify_role_reachability: true
+    reject_unbounded_cycles: true
+
+node_types:
+  Service:
+    description: "Synthetic microservice or background worker."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      name: { type: "string", required: true }
+      criticality_tier: { type: "string", enum: ["tier-0", "tier-1", "tier-2"] }
+      runtime: { type: "string" }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  APIEndpoint:
+    description: "External or internal HTTP/gRPC endpoint exposed by a Service."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      route: { type: "string", required: true }
+      protocol: { type: "string", enum: ["REST", "gRPC", "GraphQL"] }
+      auth_required: { type: "boolean", required: true }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  Datastore:
+    description: "Relational, vector, cache, or queue storage component."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      engine: { type: "string", enum: ["postgres", "redis", "kafka", "neo4j"] }
+      contains_pii: { type: "boolean", required: true }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  Deployment:
+    description: "Immutable release artifact or configuration rollout."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      release_tag: { type: "string", required: true }
+      deployed_at: { type: "string", format: "date-time" }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  Incident:
+    description: "Synthetic operational outage or degradation record."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      severity: { type: "string", enum: ["SEV1", "SEV2", "SEV3"] }
+      status: { type: "string", enum: ["open", "mitigated", "resolved"] }
+      summary: { type: "string", required: true }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  Runbook:
+    description: "Operational mitigation procedure linked to incidents."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      title: { type: "string", required: true }
+      automated: { type: "boolean", required: true }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+  Team:
+    description: "Synthetic engineering ownership group."
+    properties:
+      entity_id: { type: "string", required: true, indexed: true }
+      team_code: { type: "string", required: true }
+      oncall_channel: { type: "string" }
+      tenant_id: { type: "string", required: true, indexed: true }
+      clearance_tier: { type: "integer", minimum: 0, maximum: 3, required: true }
+      acl_mask: { type: "integer", minimum: 1, required: true }
+      source_chunk_id: { type: "string", required: true }
+
+relationship_types:
+  EXPOSES:
+    from: ["Service"]
+    to: ["APIEndpoint"]
+    directed: true
+    min_clearance_tier: 0
+    description: "Service exposes a network API endpoint."
+
+  DEPENDS_ON:
+    from: ["Service"]
+    to: ["Service", "Datastore"]
+    directed: true
+    min_clearance_tier: 1
+    description: "Runtime upstream/downstream dependency."
+
+  CALLS:
+    from: ["APIEndpoint"]
+    to: ["Service"]
+    directed: true
+    min_clearance_tier: 1
+    description: "Endpoint routes requests to a backing service."
+
+  TRIGGERED_BY:
+    from: ["Incident"]
+    to: ["Deployment", "Service"]
+    directed: true
+    min_clearance_tier: 1
+    description: "Causal link from incident to triggering change or faulty service."
+
+  IMPACTS:
+    from: ["Incident"]
+    to: ["Service", "APIEndpoint"]
+    directed: true
+    min_clearance_tier: 1
+    description: "Blast-radius impact of an incident."
+
+  MITIGATED_BY:
+    from: ["Incident"]
+    to: ["Runbook"]
+    directed: true
+    min_clearance_tier: 1
+    description: "Remediation procedure associated with an incident."
+
+  OWNED_BY:
+    from: ["Service", "Datastore"]
+    to: ["Team"]
+    directed: true
+    min_clearance_tier: 0
+    description: "Operational ownership assignment."
+
+intent_templates:
+  - intent_id: "0_hop_chunk_lookup"
+    hop_bucket: "0-hop"
+    max_hops: 0
+    description: "Direct PostgreSQL RLS-filtered pgvector + tsvector RRF lookup."
+    requires_graph_traversal: false
+
+  - intent_id: "1_hop_service_owners"
+    hop_bucket: "1-2 hop"
+    min_hops: 1
+    max_hops: 1
+    allowed_edges: ["OWNED_BY", "EXPOSES"]
+    description: "Resolve owning team or exposed endpoints for seed services."
+
+  - intent_id: "2_hop_dependency_impact"
+    hop_bucket: "1-2 hop"
+    min_hops: 1
+    max_hops: 2
+    allowed_edges: ["DEPENDS_ON", "IMPACTS", "MITIGATED_BY"]
+    description: "Trace direct dependencies, impacted endpoints, and mitigation runbooks."
+
+  - intent_id: "4_hop_root_cause_chain"
+    hop_bucket: "3-4 hop"
+    min_hops: 2
+    max_hops: 4
+    allowed_edges: ["IMPACTS", "DEPENDS_ON", "TRIGGERED_BY", "MITIGATED_BY", "OWNED_BY"]
+    description: "Bounded multi-hop root-cause chain from incident to deployment and owning team."

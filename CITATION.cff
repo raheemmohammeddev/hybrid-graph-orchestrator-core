@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this software or research artifact, please cite it as below."
+title: "hybrid-graph-orchestrator-core: Policy-Compiled Hybrid GraphRAG (PCH-GraphRAG)"
+abstract: >
+  Reference implementation and reproducible benchmark suite for Policy-Compiled
+  Hybrid GraphRAG (PCH-GraphRAG), combining PostgreSQL 17 (pgvector HNSW +
+  tsvector RRF with Row-Level Security), declarative ontology-driven Cypher
+  compilation with optional Z3 policy verification, Neo4j 2026 provenance-linked
+  multi-hop traversal, and governed Model Context Protocol (MCP) exposure.
+type: software
+authors:
+  - family-names: "Mohammed"
+    given-names: "Raheem"
+    orcid: "https://orcid.org/0009-0009-1265-5921"
+    affiliation: "Independent AI Systems Researcher"
+repository-code: "https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core"
+url: "https://github.com/raheemmohammeddev/hybrid-graph-orchestrator-core"
+license: "Apache-2.0"
+version: "0.1.0"
+date-released: "2026-12-13"
+keywords:
+  - "GraphRAG"
+  - "Policy Compiler"
+  - "PostgreSQL"
+  - "pgvector"
+  - "Row-Level Security"
+  - "Neo4j"
+  - "Model Context Protocol"
+  - "Z3"
+  - "Multi-Tenant Security"
+references:
+  - type: article
+    title: "Zero-Trust Governance for Multi-Tenant Model Context Protocol Gateways"
+    authors:
+      - family-names: "Mohammed"
+        given-names: "Raheem"
+        orcid: "https://orcid.org/0009-0009-1265-5921"
+        affiliation: "Independent AI Systems Researcher"
+    year: 2026
+    month: 12
+    doi: "10.5281/zenodo.24765692"
+    url: "https://doi.org/10.5281/zenodo.24765692"
+    notes: "SSRN Abstract ID: 7779238"

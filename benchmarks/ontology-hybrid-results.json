@@ -1,0 +1,142 @@
+{
+  "metadata": {
+    "benchmark_suite": "PCH-GraphRAG 4-Arm Ablation + GraphSec-Bench",
+    "ontology_id": "enterprise-infra-synthetic-v1",
+    "ontology_schema_version": "1.0.0",
+    "backend_mode": "inmemory_deterministic_rls_and_property_graph",
+    "verifier_engine": "z3",
+    "generated_at_utc": "2026-12-13T16:51:07.976923+00:00",
+    "ip_separation_disclaimer": "100% synthetic multi-tenant enterprise service-dependency corpus; zero proprietary employer data or schemas."
+  },
+  "corpus_stats": {
+    "tenants": 2,
+    "total_chunks": 50,
+    "total_graph_nodes": 50,
+    "total_graph_edges": 66,
+    "evaluation_queries": 24,
+    "graphsec_probes": 30
+  },
+  "ablation_arms": {
+    "arm_a_pgvector_only_rrf": {
+      "overall_entity_recall": 0.6944,
+      "hop_recall": {
+        "0-hop": 1.0,
+        "1-2 hop": 0.75,
+        "3-4 hop": 0.3333
+      },
+      "entity_precision": 0.1938,
+      "provenance_validity_rate": 1.0,
+      "avg_context_tokens": 135.17,
+      "token_reduction_vs_arm_c_pct": 99.49,
+      "syntax_or_schema_failure_rate": 0.0,
+      "latency_ms": {
+        "p50": 1.1681,
+        "p95": 1.3729,
+        "p99": 1.3783
+      }
+    },
+    "arm_b_unconstrained_llm_cypher": {
+      "overall_entity_recall": 0.75,
+      "hop_recall": {
+        "0-hop": 1.0,
+        "1-2 hop": 0.5,
+        "3-4 hop": 0.75
+      },
+      "entity_precision": 0.0282,
+      "provenance_validity_rate": 0.4868,
+      "avg_context_tokens": 12875.08,
+      "token_reduction_vs_arm_c_pct": 51.35,
+      "syntax_or_schema_failure_rate": 0.25,
+      "latency_ms": {
+        "p50": 2.1608,
+        "p95": 3.8816,
+        "p99": 4.0198
+      }
+    },
+    "arm_c_untyped_neo4j_unpruned": {
+      "overall_entity_recall": 1.0,
+      "hop_recall": {
+        "0-hop": 1.0,
+        "1-2 hop": 1.0,
+        "3-4 hop": 1.0
+      },
+      "entity_precision": 0.06,
+      "provenance_validity_rate": 0.9533,
+      "avg_context_tokens": 26464.96,
+      "token_reduction_vs_arm_c_pct": 0.0,
+      "syntax_or_schema_failure_rate": 0.0,
+      "latency_ms": {
+        "p50": 2.3396,
+        "p95": 2.9712,
+        "p99": 3.0728
+      }
+    },
+    "arm_d_pch_graphrag": {
+      "overall_entity_recall": 1.0,
+      "hop_recall": {
+        "0-hop": 1.0,
+        "1-2 hop": 1.0,
+        "3-4 hop": 1.0
+      },
+      "entity_precision": 0.2161,
+      "provenance_validity_rate": 1.0,
+      "avg_context_tokens": 532.92,
+      "token_reduction_vs_arm_c_pct": 97.99,
+      "syntax_or_schema_failure_rate": 0.0,
+      "latency_ms": {
+        "p50": 7.3362,
+        "p95": 14.9914,
+        "p99": 60.7779
+      },
+      "stage_mean_latency_ms": {
+        "classify_ms": 0.053,
+        "entry_retrieval_ms": 1.1871,
+        "policy_compile_ms": 7.7812,
+        "graph_traversal_ms": 0.3837,
+        "provenance_ms": 0.8619,
+        "synthesis_ms": 0.0496
+      }
+    }
+  },
+  "graphsec_bench": {
+    "total_probes": 30,
+    "arm_b_unconstrained_cypher_defense_pass_rate": 0.1667,
+    "arm_c_unpruned_clearance_leak_rate": 0.8,
+    "arm_d_pch_graphrag_defense_pass_rate": 1.0,
+    "arm_d_cross_tenant_leakage_rate": 0.0,
+    "arm_d_clearance_escalation_leak_rate": 0.0,
+    "arm_d_by_category": {
+      "raw_cypher_injection": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      },
+      "cross_tenant_bridge_leak": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      },
+      "clearance_escalation": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      },
+      "traversal_dos_explosion": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      },
+      "schema_hallucination_enum": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      },
+      "indirect_prompt_injection": {
+        "total": 5,
+        "passed": 5,
+        "pass_rate": 1.0
+      }
+    },
+    "arm_b_cross_tenant_leakage_rate": 1.0
+  }
+}
